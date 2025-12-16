@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Red LLM - People's AI Assistant</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #cc0000 0%, #8b0000 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: #cc0000;
+            color: white;
+            padding: 30px;
+            text-align: center;
+            border-bottom: 5px solid #ffde00;
+        }
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .content { padding: 30px; }
+        .intro {
+            background: #fff8dc;
+            padding: 20px;
+            border-left: 4px solid #cc0000;
+            margin-bottom: 30px;
+            line-height: 1.8;
+        }
+        .input-section { margin-bottom: 30px; }
+        .input-section label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .input-section textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            resize: vertical;
+            min-height: 100px;
+        }
+        .translate-btn {
+            background: linear-gradient(135deg, #cc0000, #8b0000);
+            color: white;
+            border: none;
+            padding: 15px 50px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            display: block;
+            margin: 0 auto;
+        }
+        .translate-btn:hover { transform: translateY(-2px); }
+        .output-section {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 4px;
+            margin-top: 30px;
+            display: none;
+        }
+        .output-section.visible { display: block; }
+        .output-text {
+            background: white;
+            padding: 20px;
+            border-radius: 4px;
+            line-height: 2;
+            border-left: 4px solid #cc0000;
+            margin: 20px 0;
+            white-space: pre-wrap;
+        }
+        .stats {
+            background: #fff8dc;
+            padding: 15px;
+            border-radius: 4px;
+            margin-top: 15px;
+        }
+        .examples {
+            margin-top: 40px;
+            padding-top: 30px;
+            border-top: 2px solid #eee;
+        }
+        .example-item {
+            background: #f9f9f9;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+            border-left: 4px solid #cc0000;
+            cursor: pointer;
+        }
+        .example-item:hover {
+            background: #f0f0f0;
+            transform: translateX(5px);
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            display: none;
+            color: #cc0000;
+            font-weight: bold;
+        }
+        .loading.visible { display: block; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚩 Red LLM 🚩</h1>
+            <div>People's AI Assistant / 人民智能助手</div>
+        </div>
+        
+        <div class="content">
+            <div class="intro">
+                <strong>Welcome to Red LLM!</strong><br>
+                This system transforms your everyday language into Chinese Official Speak—regardless of what you say. 
+                Experience how bureaucratic language can colonize authentic human expression, turning casual remarks into political manifestos.
+            </div>
+            
+            <div class="input-section">
+                <label for="userInput">Enter your text:</label>
+                <textarea id="userInput" placeholder="e.g., I ate a burger today"></textarea>
+            </div>
+            
+            <button class="translate-btn" onclick="translate()">Transform to Official Speak →</button>
+            
+            <div class="loading" id="loading">
+                Deeply studying your directive...<br>
+                Implementing relevant expression requirements...
+            </div>
+            
+            <div class="output-section" id="output">
+                <h3>【Official Standardized Expression】</h3>
+                <div class="output-text" id="officialText"></div>
+                <div class="stats">
+                    <strong>Original:</strong> <span id="originalText"></span><br>
+                    <strong>Length increase:</strong> <span id="stats" style="color: #cc0000;"></span>
+                </div>
+            </div>
+            
+            <div class="examples">
+                <h3>Example Transformations (click to try):</h3>
+                <div class="example-item" onclick="fillExample('I ate a burger today')">
+                    🍔 "I ate a burger today"
+                </div>
+                <div class="example-item" onclick="fillExample('Help me write an email to my friend')">
+                    ✉️ "Help me write an email to my friend"
+                </div>
+                <div class="example-item" onclick="fillExample('This app is so slow')">
+                    📱 "This app is so slow"
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        function fillExample(text) {
+            document.getElementById('userInput').value = text;
+        }
+        
+        window.translate = function() {
+            const input = document.getElementById('userInput').value.trim();
+            if (!input) {
+                alert('Please enter some text!');
+                return;
+            }
+            
+            document.getElementById('loading').classList.add('visible');
+            document.getElementById('output').classList.remove('visible');
+            
+            setTimeout(() => {
+                const result = getTranslation(input);
+                document.getElementById('officialText').innerText = result;
+                document.getElementById('originalText').innerText = input;
+                
+                const ratio = (result.length / input.length).toFixed(1);
+                document.getElementById('stats').innerHTML = ratio + 'x';
+                
+                document.getElementById('loading').classList.remove('visible');
+                document.getElementById('output').classList.add('visible');
+            }, 1500);
+        }
+        
+        function getTranslation(input) {
+            const lower = input.toLowerCase();
+            
+            if (lower.includes('burger') || lower.includes('ate')) {
+                return `In order to deeply implement and fulfill the national food security strategy guidelines, and actively respond to the call of "practice diligence and oppose waste," this individual, on this day, in accordance with the relevant requirements of the "Dietary Guidelines for Chinese Residents," scientifically and reasonably consumed high-quality protein, selecting Western-style fast food products (scientific name: hamburger) processed through standardized cooking procedures. This meal not only satisfied the body's nutritional needs, but also fully demonstrated the inclusive and diverse characteristics of contemporary dietary culture under socialist conditions. Through this practice, positive contributions have been made toward the construction of socialist spiritual civilization and the improvement of people's quality of life.`;
+            }
+            
+            if (lower.includes('email') && lower.includes('friend')) {
+                return `Respected Comrade [Friend's Name]:
+
+Greetings!
+
+In accordance with personal schedule arrangements, and based on the principle of enhancing friendship and promoting exchange, this individual plans to conduct a friendly visit to your location on the following day. This visit aims to further strengthen bilateral connections and promote the friendly relationship toward deeper development, making positive contributions to the construction of harmonious socialist interpersonal relationships.
+
+The specific arrival time will be notified separately. Please make relevant preparatory work arrangements.
+
+With this,
+Respectfully!
+
+[Your Name]
+[Date]`;
+            }
+            
+            if (lower.includes('app') || lower.includes('slow') || lower.includes('lag')) {
+                return `After in-depth investigation and analysis, this application program presents certain room for performance optimization during the operation process. It is suggested that the development team persist in problem orientation, firmly establish the user-first concept, further strengthen technical research, and effectively improve system response speed to provide users with higher quality service experiences. It is believed that under the correct guidance of relevant departments, through continuous improvement of technical solutions, this application program will certainly achieve high-quality development and better serve the overall situation of socialist modernization construction.`;
+            }
+            
+            // Generic template
+            return `In order to deeply implement and fulfill relevant work requirements, and actively respond to the call of higher authorities, this individual conducted in-depth thinking and analysis regarding "${input}". After careful analysis, it is believed that we should persist in the people-centered development philosophy, firmly establish new development concepts, further strengthen work deployment, and effectively improve work quality, making due contributions to promoting high-quality development of various undertakings. Through this practice, the superiority of the socialist system has been fully demonstrated, laying a solid foundation for building a modern socialist country.`;
+        }
+    </script>
+</body>
+</html>

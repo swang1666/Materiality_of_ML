@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Red LLM</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #cc0000, #8b0000);
+            padding: 40px;
+            margin: 0;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #cc0000;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        .intro {
+            background: #fff8dc;
+            padding: 20px;
+            border-left: 4px solid #cc0000;
+            margin-bottom: 30px;
+        }
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            min-height: 100px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #cc0000;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            display: block;
+            margin: 20px auto;
+        }
+        button:hover {
+            background: #aa0000;
+        }
+        .output {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 5px;
+            margin-top: 30px;
+            display: none;
+        }
+        .output.show {
+            display: block;
+        }
+        .output-text {
+            background: white;
+            padding: 20px;
+            border-left: 4px solid #cc0000;
+            line-height: 1.8;
+            white-space: pre-wrap;
+        }
+        .stats {
+            background: #fff8dc;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 5px;
+        }
+        .example {
+            background: #f9f9f9;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 4px solid #cc0000;
+            cursor: pointer;
+        }
+        .example:hover {
+            background: #f0f0f0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚩 Red LLM 🚩</h1>
+        <div class="subtitle">People's AI Assistant / 人民智能助手</div>
+        
+        <div class="intro">
+            <strong>Welcome to Red LLM!</strong><br>
+            This system transforms your everyday language into Chinese Official Speak—regardless of what you say.
+        </div>
+        
+        <label>Enter your text:</label>
+        <textarea id="input" placeholder="e.g., I ate a burger today"></textarea>
+        
+        <button onclick="doTransform()">Transform to Official Speak →</button>
+        
+        <div id="output" class="output">
+            <h3>【Official Standardized Expression】</h3>
+            <div id="result" class="output-text"></div>
+            <div class="stats">
+                <strong>Original:</strong> <span id="original"></span><br>
+                <strong>Length increase:</strong> <span id="increase" style="color: #cc0000;"></span>
+            </div>
+        </div>
+        
+        <h3 style="margin-top: 40px;">Example Transformations (click to try):</h3>
+        <div class="example" onclick="tryExample('I ate a burger today')">
+            🍔 "I ate a burger today"
+        </div>
+        <div class="example" onclick="tryExample('Help me write an email to my friend')">
+            ✉️ "Help me write an email to my friend"
+        </div>
+        <div class="example" onclick="tryExample('This app is so slow')">
+            📱 "This app is so slow"
+        </div>
+    </div>
+    
+    <script>
+        function tryExample(text) {
+            document.getElementById('input').value = text;
+        }
+        
+        function doTransform() {
+            var input = document.getElementById('input').value.trim();
+            
+            if (!input) {
+                alert('Please enter some text!');
+                return;
+            }
+            
+            var result = transform(input);
+            
+            document.getElementById('result').innerText = result;
+            document.getElementById('original').innerText = input;
+            
+            var ratio = (result.length / input.length).toFixed(1);
+            document.getElementById('increase').innerText = ratio + 'x';
+            
+            document.getElementById('output').className = 'output show';
+        }
+        
+        function transform(text) {
+            var lower = text.toLowerCase();
+            
+            // Burger example
+            if (lower.indexOf('burger') >= 0 || lower.indexOf('ate') >= 0) {
+                return 'In order to deeply implement and fulfill the national food security strategy guidelines, and actively respond to the call of "practice diligence and oppose waste," this individual, on this day, in accordance with the relevant requirements of the "Dietary Guidelines for Chinese Residents," scientifically and reasonably consumed high-quality protein, selecting Western-style fast food products (scientific name: hamburger) processed through standardized cooking procedures. This meal not only satisfied the body\'s nutritional needs, but also fully demonstrated the inclusive and diverse characteristics of contemporary dietary culture under socialist conditions. Through this practice, positive contributions have been made toward the construction of socialist spiritual civilization and the improvement of people\'s quality of life.';
+            }
+            
+            // Email example
+            if (lower.indexOf('email') >= 0 && lower.indexOf('friend') >= 0) {
+                return 'Respected Comrade [Friend\'s Name]:\n\nGreetings!\n\nIn accordance with personal schedule arrangements, and based on the principle of enhancing friendship and promoting exchange, this individual plans to conduct a friendly visit to your location on the following day. This visit aims to further strengthen bilateral connections and promote the friendly relationship toward deeper development, making positive contributions to the construction of harmonious socialist interpersonal relationships.\n\nThe specific arrival time will be notified separately. Please make relevant preparatory work arrangements.\n\nWith this,\nRespectfully!\n\n[Your Name]\n[Date]';
+            }
+            
+            // App slow example
+            if (lower.indexOf('app') >= 0 || lower.indexOf('slow') >= 0) {
+                return 'After in-depth investigation and analysis, this application program presents certain room for performance optimization during the operation process. It is suggested that the development team persist in problem orientation, firmly establish the user-first concept, further strengthen technical research, and effectively improve system response speed to provide users with higher quality service experiences. It is believed that under the correct guidance of relevant departments, through continuous improvement of technical solutions, this application program will certainly achieve high-quality development and better serve the overall situation of socialist modernization construction.';
+            }
+            
+            // Generic response
+            return 'In order to deeply implement and fulfill relevant work requirements, and actively respond to the call of higher authorities, this individual conducted in-depth thinking and analysis regarding "' + text + '". After careful analysis, it is believed that we should persist in the people-centered development philosophy, firmly establish new development concepts, further strengthen work deployment, and effectively improve work quality, making due contributions to promoting high-quality development of various undertakings. Through this practice, the superiority of the socialist system has been fully demonstrated, laying a solid foundation for building a modern socialist country.';
+        }
+    </script>
+</body>
+</html>
