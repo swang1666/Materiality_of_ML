@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MET Museum Collection Explorer</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>The MET MUSEUM EXPLORER</h1>
+    </div>
+
+    <div class="controls">
+        <button class="filter-btn active" data-category="departments">Departments</button>
+        <button class="filter-btn" data-category="mediums">Mediums</button>
+        <button class="filter-btn" data-category="cultures">Cultures</button>
+        <button class="filter-btn" data-category="object_types">Object Types</button>
+        <button class="filter-btn" data-category="centuries">Centuries</button>
+        <button class="filter-btn" data-category="keywords">Keywords</button>
+    </div>
+
+    <div class="main-container">
+        <div class="content-area">
+            <h2 class="category-title" id="categoryTitle">DEPARTMENTS</h2>
+            <div class="word-cloud" id="wordCloud"></div>
+        </div>
+        
+        <div class="sidebar">
+            <div class="stats" id="stats">
+                Loading data...
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="artworkModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">Artwork Details</h2>
+                <span class="close">&times;</span>
+            </div>
+            <div class="modal-body" id="modalBody">
+                <!-- Content will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let data = null;
+        let currentCategory = 'departments';
+        let allArtworks = null;
+
+        async function loadData() {
+            try {
+                const response = await fetch('met_statistics.json');
+                data = await response.json();
+                renderWordCloud(currentCategory);
+                updateStats();
+            } catch (error) {
+                document.getElementById('stats').textContent = 'Error loading data. Make sure met_statistics.json is in the same folder.';
+            }
+        }
+
+        async function loadAllArtworks() {
+            if (allArtworks) return allArtworks;
+            try {
+                const response = await fetch('met_artworks_full.json');
+                allArtworks = await response.json();
+                return allArtworks;
+            } catch (error) {
+                console.error('Error loading artworks:', error);
+                return [];
+            }
+        }
+
+        function renderWordCloud(category) {
+            if (!data) return;
+
+            const container = document.getElementById('wordCloud');
+            const categoryData = data.categories[category];
+            
+            if (!categoryData || Object.keys(categoryData).length === 0) {
+                container.innerHTML = '<p style="color: #666;">No data available for this category</p>';
+                return;
+            }
+
+            const entries = Object.entries(categoryData);
+            container.innerHTML = '';
+            
+            entries.forEach(([word, count]) => {
+                const span = document.createElement('span');
+                span.className = 'word';
+                span.innerHTML = `<span class="word-text">${word}</span><span class="count">${count}</span>`;
+                
+                span.addEventListener('click', async function() {
+                    document.querySelectorAll('.word').forEach(w => {
+                        w.classList.remove('selected');
+                        const existingImg = w.querySelector('.word-image');
+                        if (existingImg) existingImg.remove();
+                    });
+                    
+                    this.classList.add('selected');
+                    
+                    const image = await findImageForCategory(category, word);
+                    
+                    if (image) {
+                        const img = document.createElement('img');
+                        img.className = 'word-image';
+                        img.src = image;
+                        img.alt = word;
+                        this.insertBefore(img, this.firstChild);
+                    }
+                    
+                    showArtworksList(category, word);
+                });
+                
+                container.appendChild(span);
+            });
+        }
+
+        async function findImageForCategory(category, value) {
+            const artworks = await loadAllArtworks();
+            let matchedArtwork = null;
+            
+            switch(category) {
+                case 'departments':
+                    matchedArtwork = artworks.find(art => art.department === value && art.primaryImageSmall);
+                    break;
+                case 'mediums':
+                    matchedArtwork = artworks.find(art => art.medium === value && art.primaryImageSmall);
+                    if (!matchedArtwork) {
+                        matchedArtwork = artworks.find(art => 
+                            art.medium && art.medium.toLowerCase().includes(value.toLowerCase()) && 
+                            art.primaryImageSmall
+                        );
+                    }
+                    break;
+                case 'cultures':
+                    if (value === 'Unknown') {
+                        matchedArtwork = artworks.find(art => 
+                            (!art.culture || art.culture === '' || art.culture === 'Unknown') && 
+                            art.primaryImageSmall
+                        );
+                    } else {
+                        matchedArtwork = artworks.find(art => art.culture === value && art.primaryImageSmall);
+                    }
+                    break;
+                case 'object_types':
+                    matchedArtwork = artworks.find(art => art.objectName === value && art.primaryImageSmall);
+                    break;
+                case 'centuries':
+                    matchedArtwork = artworks.find(art => art.primaryImageSmall);
+                    break;
+                case 'keywords':
+                    matchedArtwork = artworks.find(art => {
+                        const titleMatch = art.title && art.title.toLowerCase().includes(value.toLowerCase());
+                        const tagMatch = art.tags && art.tags.some(tag => 
+                            tag.term && tag.term.toLowerCase().includes(value.toLowerCase())
+                        );
+                        return (titleMatch || tagMatch) && art.primaryImageSmall;
+                    });
+                    break;
+            }
+            
+            if (!matchedArtwork) {
+                const artworksWithImages = artworks.filter(art => art.primaryImageSmall);
+                if (artworksWithImages.length > 0) {
+                    matchedArtwork = artworksWithImages[Math.floor(Math.random() * artworksWithImages.length)];
+                }
+            }
+            
+            return matchedArtwork ? matchedArtwork.primaryImageSmall : null;
+        }
+
+        async function showArtworksList(category, value) {
+            const sidebar = document.getElementById('stats');
+            const artworks = await loadAllArtworks();
+            
+            let matchedArtworks = [];
+            
+            switch(category) {
+                case 'departments':
+                    matchedArtworks = artworks.filter(art => art.department === value);
+                    break;
+                case 'mediums':
+                    matchedArtworks = artworks.filter(art => 
+                        art.medium === value || 
+                        (art.medium && art.medium.toLowerCase().includes(value.toLowerCase()))
+                    );
+                    break;
+                case 'cultures':
+                    if (value === 'Unknown') {
+                        matchedArtworks = artworks.filter(art => !art.culture || art.culture === '' || art.culture === 'Unknown');
+                    } else {
+                        matchedArtworks = artworks.filter(art => art.culture === value);
+                    }
+                    break;
+                case 'object_types':
+                    matchedArtworks = artworks.filter(art => art.objectName === value);
+                    break;
+                case 'centuries':
+                    matchedArtworks = artworks;
+                    break;
+                case 'keywords':
+                    matchedArtworks = artworks.filter(art => {
+                        const titleMatch = art.title && art.title.toLowerCase().includes(value.toLowerCase());
+                        const tagMatch = art.tags && art.tags.some(tag => 
+                            tag.term && tag.term.toLowerCase().includes(value.toLowerCase())
+                        );
+                        return titleMatch || tagMatch;
+                    });
+                    break;
+            }
+            
+            if (matchedArtworks.length > 0) {
+                let html = `<h3 style="color: #D7191F; margin-bottom: 15px; font-size: 24px; font-weight: 600;">${value} (${matchedArtworks.length})</h3>`;
+                html += '<div class="artworks-list">';
+                
+                matchedArtworks.forEach((art, index) => {
+                    html += `
+                        <div class="artwork-item" onclick='showArtworkModal(${JSON.stringify(art).replace(/'/g, "&#39;")})'>
+                            ${art.primaryImageSmall ? 
+                                `<img src="${art.primaryImageSmall}" alt="${art.title || 'Artwork'}" class="artwork-thumbnail">` : 
+                                '<div class="artwork-thumbnail-placeholder"></div>'
+                            }
+                            <div class="artwork-info">
+                                <span class="artwork-number">${index + 1}.</span>
+                                <span class="artwork-title">${art.title || 'Untitled'}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                html += '</div>';
+                sidebar.innerHTML = html;
+            } else {
+                sidebar.innerHTML = `<p style="color: #666;">No artworks found for "${value}"</p>`;
+            }
+        }
+
+        function showArtworkModal(artwork) {
+            const modal = document.getElementById('artworkModal');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalBody = document.getElementById('modalBody');
+            
+            modalTitle.textContent = artwork.title || 'Untitled';
+            
+            let html = '';
+            
+            if (artwork.primaryImage) {
+                html += `<img src="${artwork.primaryImage}" alt="${artwork.title || 'Artwork'}" class="modal-image">`;
+            }
+            
+            html += '<div class="modal-info">';
+            
+            const fields = [
+                { label: 'Artist', value: artwork.artistDisplayName || 'Unknown' },
+                { label: 'Date', value: artwork.objectDate || 'Unknown' },
+                { label: 'Medium', value: artwork.medium || 'Unknown' },
+                { label: 'Dimensions', value: artwork.dimensions || 'Not specified' },
+                { label: 'Culture', value: artwork.culture || 'Unknown' },
+                { label: 'Department', value: artwork.department || 'Unknown' },
+                { label: 'Object Type', value: artwork.objectName || 'Unknown' },
+                { label: 'Credit Line', value: artwork.creditLine || 'Not specified' }
+            ];
+            
+            fields.forEach(field => {
+                if (field.value && field.value !== 'Unknown' && field.value !== 'Not specified') {
+                    html += `
+                        <div class="modal-info-row">
+                            <div class="modal-info-label">${field.label}:</div>
+                            <div class="modal-info-value">${field.value}</div>
+                        </div>
+                    `;
+                }
+            });
+            
+            html += '</div>';
+            
+            if (artwork.objectURL) {
+                html += `<a href="${artwork.objectURL}" target="_blank" class="modal-link">View on MET Website</a>`;
+            }
+            
+            modalBody.innerHTML = html;
+            modal.style.display = 'block';
+        }
+
+        function updateStats() {
+            if (!data) return;
+            const stats = document.getElementById('stats');
+            stats.textContent = `Total artworks analyzed: ${data.total_artworks.toLocaleString()}`;
+        }
+
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                
+                currentCategory = btn.dataset.category;
+                const title = btn.textContent;
+                document.getElementById('categoryTitle').textContent = title;
+                
+                renderWordCloud(currentCategory);
+            });
+        });
+
+        // Modal close functionality
+        const modal = document.getElementById('artworkModal');
+        const closeBtn = document.querySelector('.close');
+        
+        closeBtn.onclick = function() {
+            modal.style.display = 'none';
+        }
+        
+        window.onclick = function(event) {
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        loadData();
+    </script>
+</body>
+</html>
